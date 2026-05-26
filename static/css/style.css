@@ -550,6 +550,142 @@ th.sortable.sort-desc {
     color: #ff6b7a;
 }
 
+/* Deadline Status Indicators */
+.deadline-status-cell {
+    text-align: center;
+    min-width: 140px;
+}
+
+.deadline-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 50px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    font-size: 0.8rem;
+    font-weight: 500;
+    transition: all 0.3s ease;
+}
+
+.deadline-indicator .status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #888;
+    transition: all 0.3s ease;
+}
+
+/* Loading State */
+.deadline-indicator.loading .status-dot {
+    background: #888;
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+.deadline-indicator.loading .status-text {
+    color: rgba(255, 255, 255, 0.5);
+}
+
+/* Rendering State - Green Pulse */
+.deadline-indicator.rendering {
+    background: rgba(40, 167, 69, 0.2);
+    border-color: rgba(40, 167, 69, 0.5);
+}
+
+.deadline-indicator.rendering .status-dot {
+    background: #28a745;
+    box-shadow: 0 0 8px #28a745, 0 0 12px rgba(40, 167, 69, 0.5);
+    animation: glow-green 2s ease-in-out infinite;
+}
+
+.deadline-indicator.rendering .status-text {
+    color: #7dff9c;
+}
+
+/* Idle State - White status dot and text */
+.deadline-indicator.idle {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.3);
+}
+
+.deadline-indicator.idle .status-dot {
+    background: #ffffff;
+    box-shadow: 0 0 8px #ffffff, 0 0 12px rgba(255, 255, 255, 0.4);
+}
+
+.deadline-indicator.idle .status-text {
+    color: #ffffff;
+}
+
+/* Offline State - Muted Gray */
+.deadline-indicator.offline {
+    background: rgba(108, 117, 125, 0.15);
+    border-color: rgba(108, 117, 125, 0.3);
+}
+
+.deadline-indicator.offline .status-dot {
+    background: #6c757d;
+}
+
+.deadline-indicator.offline .status-text {
+    color: rgba(255, 255, 255, 0.6);
+}
+
+/* Stalled State - Red (Pulse) */
+.deadline-indicator.stalled {
+    background: rgba(220, 53, 69, 0.2);
+    border-color: rgba(220, 53, 69, 0.5);
+}
+
+.deadline-indicator.stalled .status-dot {
+    background: #dc3545;
+    box-shadow: 0 0 8px #dc3545, 0 0 12px rgba(220, 53, 69, 0.5);
+    animation: glow-red 2s ease-in-out infinite;
+}
+
+.deadline-indicator.stalled .status-text {
+    color: #ff6b7a;
+}
+
+@keyframes glow-red {
+    0%, 100% {
+        box-shadow: 0 0 8px #dc3545, 0 0 12px rgba(220, 53, 69, 0.5);
+    }
+    50% {
+        box-shadow: 0 0 12px #dc3545, 0 0 20px rgba(220, 53, 69, 0.7);
+    }
+}
+
+/* Disabled State - Orange/Yellow */
+.deadline-indicator.disabled {
+    background: rgba(247, 151, 30, 0.18);
+    border-color: rgba(247, 151, 30, 0.4);
+}
+
+.deadline-indicator.disabled .status-dot {
+    background: #f7971e;
+    box-shadow: 0 0 8px #f7971e, 0 0 12px rgba(247, 151, 30, 0.4);
+}
+
+.deadline-indicator.disabled .status-text {
+    color: #ffd200;
+}
+
+/* Unknown/Error State */
+.deadline-indicator.unknown {
+    background: rgba(108, 117, 125, 0.1);
+    border-color: rgba(108, 117, 125, 0.2);
+}
+
+.deadline-indicator.unknown .status-dot {
+    background: #888;
+}
+
+.deadline-indicator.unknown .status-text {
+    color: rgba(255, 255, 255, 0.4);
+}
+
 /* Active Users - Session entries */
 .user-session-entry {
     display: flex;
@@ -586,15 +722,14 @@ th.sortable.sort-desc {
 }
 
 .connection-col {
-    text-align: right;
-    padding-right: 2px !important;
+    text-align: center;
     white-space: nowrap;
     width: 1%;
     border-left: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .connection-col .user-session-entry {
-    justify-content: flex-end;
+    justify-content: center;
 }
 
 .users-col {
@@ -613,4 +748,65 @@ th.sortable.sort-desc {
 /* Header highlight for the group */
 th.session-group-header {
     background: rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Service Health Dashboard Cards */
+.health-card {
+    transition: all 0.3s ease;
+    border-radius: 12px;
+    background: rgba(247, 151, 30, 0.05) !important;
+    border: 1px solid rgba(247, 151, 30, 0.25) !important;
+    box-shadow: 0 4px 15px rgba(247, 151, 30, 0.05);
+}
+
+.health-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px 0 rgba(247, 151, 30, 0.25);
+    border-color: rgba(255, 210, 0, 0.6) !important;
+    background: rgba(247, 151, 30, 0.1) !important;
+}
+
+/* Health Badges */
+.health-badge {
+    padding: 6px 14px;
+    border-radius: 50px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    color: rgba(255, 255, 255, 0.5);
+    transition: all 0.3s ease;
+}
+
+.health-badge::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+    display: inline-block;
+}
+
+.health-badge.loading {
+    color: #888;
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+.health-badge.online {
+    background: rgba(40, 167, 69, 0.2);
+    border-color: rgba(40, 167, 69, 0.5);
+    color: #7dff9c;
+    box-shadow: 0 0 12px rgba(40, 167, 69, 0.4);
+}
+
+.health-badge.offline {
+    background: rgba(220, 53, 69, 0.25);
+    border-color: rgba(220, 53, 69, 0.6);
+    color: #ff6b7a;
+    box-shadow: 0 0 12px rgba(220, 53, 69, 0.4);
+    animation: pulse 1.5s ease-in-out infinite;
 }

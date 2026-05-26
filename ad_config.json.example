@@ -1,0 +1,7 @@
+{
+    "AD_SERVER_IP": "10.10.101.X",
+    "AD_SERVER_PORT": 389,
+    "AD_BIND_DN": "CN=Wiki Service,OU=POSTBOXVISUAL,DC=FRIDAY,DC=local",
+    "AD_BIND_PASSWORD": "your_ldap_password",
+    "AD_SEARCH_BASE": "OU=POSTBOXVISUAL,DC=FRIDAY,DC=local"
+}

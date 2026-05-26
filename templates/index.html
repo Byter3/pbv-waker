@@ -29,16 +29,49 @@
     </nav>
     <div class="container-fluid glass-panel p-4 mt-4" style="max-width: 95%;">
         <h1 class="mb-4 text-center">Workstation List</h1>
+        
+        <!-- Services Health Dashboard -->
+        <div class="row mb-4">
+            <div class="col-md-4 mb-3 mb-md-0">
+                <div class="health-card d-flex align-items-center justify-content-between p-3 glass-panel">
+                    <div>
+                        <h6 class="text-uppercase mb-1" style="font-size: 0.75rem; letter-spacing: 1px; color: #ffd200; font-weight: 600;">Active Directory</h6>
+                        <small class="text-white-50">Last User Sync: <span id="ad-sync-time" class="font-weight-500 text-white">Loading...</span></small>
+                    </div>
+                    <span class="health-badge loading" id="ad-health-badge">AD</span>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3 mb-md-0">
+                <div class="health-card d-flex align-items-center justify-content-between p-3 glass-panel">
+                    <div>
+                        <h6 class="text-uppercase mb-1" style="font-size: 0.75rem; letter-spacing: 1px; color: #ffd200; font-weight: 600;">Home Assistant</h6>
+                        <small class="text-white-50">Smart Plug Integration</small>
+                    </div>
+                    <span class="health-badge loading" id="ha-health-badge">HA</span>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="health-card d-flex align-items-center justify-content-between p-3 glass-panel">
+                    <div>
+                        <h6 class="text-uppercase mb-1" style="font-size: 0.75rem; letter-spacing: 1px; color: #ffd200; font-weight: 600;">Deadline Server</h6>
+                        <small class="text-white-50">Render Farm Web Service</small>
+                    </div>
+                    <span class="health-badge loading" id="deadline-health-badge">Deadline</span>
+                </div>
+            </div>
+        </div>
+
         <table class="table table-striped">
             <thead>
                 <tr>
                     <th class="sortable" data-sort="status">Status <span class="sort-icon"></span></th>
                     <th class="sortable" data-sort="name">Name <span class="sort-icon"></span></th>
+                    <th class="sortable text-center" data-sort="deadline">Deadline <span class="sort-icon"></span></th>
                     <th class="sortable" data-sort="ip">IP Address <span class="sort-icon"></span></th>
                     <th class="sortable" data-sort="mac">MAC Address <span class="sort-icon"></span></th>
-                    <th class="session-group-header">Connection</th>
+                    <th class="sortable session-group-header text-center" data-sort="connection">Connection <span class="sort-icon"></span></th>
                     <th class="sortable session-group-header" data-sort="user">Users <span class="sort-icon"></span></th>
-                    <th class="session-group-header">Status</th>
+                    <th class="sortable session-group-header text-center" data-sort="session_status">Status <span class="sort-icon"></span></th>
                     <th class="sortable" data-sort="seen">Last Seen <span class="sort-icon"></span></th>
                     <th>Action</th>
                 </tr>
@@ -53,6 +86,12 @@
                         </span>
                     </td>
                     <td>{{ workstation.name }}</td>
+                    <td class="deadline-status-cell text-center">
+                        <span class="deadline-indicator loading" data-name="{{ workstation.name }}">
+                            <span class="status-dot"></span>
+                            <span class="status-text">Loading...</span>
+                        </span>
+                    </td>
                     <td>{{ workstation.ip }}</td>
                     <td>{{ workstation.mac }}</td>
                     <td class="connection-col">
@@ -100,7 +139,12 @@
                                 {% elif not u.idle_seconds or u.idle_seconds < 60 %}
                                     <span class="text-success font-weight-bold">Active</span>
                                 {% else %}
-                                    <span class="text-warning">Idle: {{ (u.idle_seconds / 60) | int }}m</span>
+                                    {% set idle_mins = (u.idle_seconds / 60) | int %}
+                                    {% if idle_mins >= 60 %}
+                                        <span class="text-warning">Idle: {{ (idle_mins / 60) | int }}h {{ (idle_mins % 60) | int }}m</span>
+                                    {% else %}
+                                        <span class="text-warning">Idle: {{ idle_mins }}m</span>
+                                    {% endif %}
                                 {% endif %}
                             </div>
                             {% endfor %}
@@ -109,7 +153,12 @@
                                 {% if not workstation.idle_seconds or workstation.idle_seconds < 60 %}
                                     <span class="text-success font-weight-bold">Active</span>
                                 {% else %}
-                                    <span class="text-warning">Idle: {{ (workstation.idle_seconds / 60) | int }}m</span>
+                                    {% set ws_idle_mins = (workstation.idle_seconds / 60) | int %}
+                                    {% if ws_idle_mins >= 60 %}
+                                        <span class="text-warning">Idle: {{ (ws_idle_mins / 60) | int }}h {{ (ws_idle_mins % 60) | int }}m</span>
+                                    {% else %}
+                                        <span class="text-warning">Idle: {{ ws_idle_mins }}m</span>
+                                    {% endif %}
                                 {% endif %}
                             </small>
                         {% else %}
@@ -291,10 +340,13 @@
             const columnIndex = {
                 'status': 0,
                 'name': 1,
-                'ip': 2,
-                'mac': 3,
-                'user': 4,
-                'seen': 5
+                'deadline': 2,
+                'ip': 3,
+                'mac': 4,
+                'connection': 5,
+                'user': 6,
+                'session_status': 7,
+                'seen': 8
             };
 
             const colIdx = columnIndex[column];
@@ -334,6 +386,46 @@
                     };
                     aVal = getStatusPriority(a);
                     bVal = getStatusPriority(b);
+                } else if (column === 'deadline') {
+                    // Sort by deadline status: rendering > idle > stalled > disabled > offline > other
+                    const getDeadlinePriority = (row) => {
+                        const indicator = row.querySelector('.deadline-indicator');
+                        if (!indicator) return 7;
+                        if (indicator.classList.contains('rendering')) return 1;
+                        if (indicator.classList.contains('idle')) return 2;
+                        if (indicator.classList.contains('stalled')) return 3;
+                        if (indicator.classList.contains('disabled')) return 4;
+                        if (indicator.classList.contains('offline')) return 5;
+                        if (indicator.classList.contains('unknown')) return 6;
+                        return 7;
+                    };
+                    aVal = getDeadlinePriority(a);
+                    bVal = getDeadlinePriority(b);
+                } else if (column === 'connection') {
+                    // Sort by session type priority: console > rdp > disconnected > none
+                    const getConnectionPriority = (row) => {
+                        const badge = row.querySelector('.session-type-badge');
+                        if (!badge) return 4;
+                        if (badge.classList.contains('console')) return 1;
+                        if (badge.classList.contains('rdp')) return 2;
+                        if (badge.classList.contains('disconnected')) return 3;
+                        return 4;
+                    };
+                    aVal = getConnectionPriority(a);
+                    bVal = getConnectionPriority(b);
+                } else if (column === 'session_status') {
+                    // Sort by session status: active > idle > disconnected > none
+                    const getSessionStatusPriority = (row) => {
+                        const statusCol = row.cells[7]; // index 7
+                        if (!statusCol) return 4;
+                        const text = statusCol.textContent.trim().toLowerCase();
+                        if (text.includes('active')) return 1;
+                        if (text.includes('idle')) return 2;
+                        if (text.includes('disconnected')) return 3;
+                        return 4;
+                    };
+                    aVal = getSessionStatusPriority(a);
+                    bVal = getSessionStatusPriority(b);
                 } else if (column === 'seen') {
                     // Sort by actual timestamp stored in data-value
                     aVal = a.cells[colIdx].getAttribute('data-value') || '';
@@ -402,12 +494,134 @@
             });
         }
 
+        // Load deadline status for all workstations
+        function loadDeadlineStatuses() {
+            fetch('/api/deadline_status')
+                .then(response => response.json())
+                .then(data => {
+                    const indicators = document.querySelectorAll('.deadline-indicator');
+                    indicators.forEach(indicator => {
+                        const name = indicator.dataset.name.toLowerCase();
+                        
+                        // Default to Offline or N/A if not found in mapping
+                        let state = 'Offline';
+                        let isKnown = false;
+                        
+                        if (data.status === 'success' && data.workers && name in data.workers) {
+                            state = data.workers[name];
+                            isKnown = true;
+                        }
+                        
+                        indicator.classList.remove('loading', 'rendering', 'idle', 'stalled', 'disabled', 'offline', 'unknown');
+                        const dot = indicator.querySelector('.status-dot');
+                        const text = indicator.querySelector('.status-text');
+
+                        if (!isKnown) {
+                            if (data.status === 'success') {
+                                indicator.classList.add('offline');
+                                text.textContent = 'Offline';
+                            } else {
+                                indicator.classList.add('unknown');
+                                text.textContent = 'Error';
+                            }
+                        } else {
+                            const lowerState = state.toLowerCase();
+                            if (lowerState === 'rendering') {
+                                indicator.classList.add('rendering');
+                                text.textContent = 'Rendering';
+                            } else if (lowerState === 'idle') {
+                                indicator.classList.add('idle');
+                                text.textContent = 'Idle';
+                            } else if (lowerState === 'stalled') {
+                                indicator.classList.add('stalled');
+                                text.textContent = 'Stalled';
+                            } else if (lowerState === 'disabled') {
+                                indicator.classList.add('disabled');
+                                text.textContent = 'Disabled';
+                            } else if (lowerState === 'offline') {
+                                indicator.classList.add('offline');
+                                text.textContent = 'Offline';
+                            } else {
+                                indicator.classList.add('unknown');
+                                text.textContent = state;
+                            }
+                        }
+                    });
+                })
+                .catch(err => {
+                    console.error('Error loading Deadline statuses:', err);
+                    const indicators = document.querySelectorAll('.deadline-indicator');
+                    indicators.forEach(indicator => {
+                        indicator.classList.remove('loading');
+                        indicator.className = 'deadline-indicator unknown';
+                        indicator.querySelector('.status-text').textContent = 'Error';
+                    });
+                });
+        }
+
+        // Load Service Health statuses
+        function loadServiceHealth() {
+            fetch('/api/health')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        // AD status
+                        const adBadge = document.getElementById('ad-health-badge');
+                        if (adBadge) {
+                            adBadge.classList.remove('loading', 'online', 'offline');
+                            adBadge.classList.add(data.ad.status);
+                            adBadge.textContent = data.ad.status === 'online' ? 'Online' : 'Offline';
+                        }
+                        
+                        const syncTimeElem = document.getElementById('ad-sync-time');
+                        if (syncTimeElem) {
+                            syncTimeElem.textContent = data.ad.last_sync || 'Never';
+                        }
+                        
+                        // HA status
+                        const haBadge = document.getElementById('ha-health-badge');
+                        if (haBadge) {
+                            haBadge.classList.remove('loading', 'online', 'offline');
+                            haBadge.classList.add(data.ha.status);
+                            haBadge.textContent = data.ha.status === 'online' ? 'Online' : 'Offline';
+                        }
+                        
+                        // Deadline status
+                        const deadlineBadge = document.getElementById('deadline-health-badge');
+                        if (deadlineBadge) {
+                            deadlineBadge.classList.remove('loading', 'online', 'offline');
+                            deadlineBadge.classList.add(data.deadline.status);
+                            deadlineBadge.textContent = data.deadline.status === 'online' ? 'Online' : 'Offline';
+                        }
+                    }
+                })
+                .catch(err => {
+                    console.error('Error loading service health:', err);
+                    ['ad-health-badge', 'ha-health-badge', 'deadline-health-badge'].forEach(id => {
+                        const badge = document.getElementById(id);
+                        if (badge) {
+                            badge.classList.remove('loading');
+                            badge.className = 'health-badge offline';
+                            badge.textContent = 'Error';
+                        }
+                    });
+                });
+        }
+
         $(document).ready(function () {
             // Load power statuses on page load
             loadPowerStatuses();
 
-            // Refresh power statuses every 60 seconds
+            // Load Deadline statuses on page load
+            loadDeadlineStatuses();
+
+            // Load Service Health on page load
+            loadServiceHealth();
+
+            // Refresh statuses every 60 seconds
             setInterval(loadPowerStatuses, 60000);
+            setInterval(loadDeadlineStatuses, 60000);
+            setInterval(loadServiceHealth, 60000);
 
             {% with messages = get_flashed_messages(with_categories = true) %}
             {% if messages %}

@@ -251,6 +251,7 @@ def sync_users():
              current_users[username]['is_admin'] = True
 
     save_users(current_users)
+    save_json('last_sync.json', {'last_sync': datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")})
     flash('Users synced from Active Directory.', 'success')
     return redirect(url_for('admin'))
 
@@ -475,6 +476,139 @@ def get_power_status(name):
             
     except Exception as e:
         print(f"Error getting power status for {name}: {e}")
+        return jsonify({'status': 'error', 'message': str(e)}), 500
+
+def check_ad_alive():
+    try:
+        import socket
+        ad_config = load_json('ad_config.json', {})
+        ip = ad_config.get('AD_SERVER_IP')
+        port = ad_config.get('AD_SERVER_PORT', 389)
+        if not ip:
+            return False
+        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        s.settimeout(2)
+        s.connect((ip, int(port)))
+        s.close()
+        return True
+    except Exception:
+        return False
+
+def check_ha_alive():
+    try:
+        ha_config = load_json('ha_config.json', {})
+        url = ha_config.get('url')
+        token = ha_config.get('token')
+        if not url:
+            return False
+        headers = {}
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        resp = requests.get(f"{url}/api/", headers=headers, timeout=2)
+        return resp.status_code in [200, 401]
+    except Exception:
+        return False
+
+def check_deadline_alive():
+    try:
+        deadline_config = load_json('deadline_config.json', {})
+        url = deadline_config.get('url')
+        if not url:
+            return False
+        resp = requests.get(f"{url}/api/slaves?NamesOnly=true", timeout=2)
+        return resp.status_code == 200
+    except Exception:
+        return False
+
+@app.route('/api/health')
+@login_required
+def get_health_status():
+    """Check connectivity to Active Directory, Home Assistant, and Deadline."""
+    ad_alive = check_ad_alive()
+    ha_alive = check_ha_alive()
+    deadline_alive = check_deadline_alive()
+    
+    last_sync_data = load_json('last_sync.json', {})
+    last_sync = last_sync_data.get('last_sync', 'Never')
+    
+    return jsonify({
+        'status': 'success',
+        'ad': {
+            'status': 'online' if ad_alive else 'offline',
+            'last_sync': last_sync
+        },
+        'ha': {
+            'status': 'online' if ha_alive else 'offline'
+        },
+        'deadline': {
+            'status': 'online' if deadline_alive else 'offline'
+        }
+    }), 200
+
+@app.route('/api/deadline_status')
+@login_required
+def get_deadline_status():
+    """Query Thinkbox Deadline Web Service for worker statuses."""
+    try:
+        deadline_config = load_json('deadline_config.json', {})
+        deadline_url = deadline_config.get('url')
+        if not deadline_url:
+            return jsonify({'status': 'error', 'message': 'Deadline config or URL is missing'}), 400
+
+        # Fetch from the Deadline REST API
+        # By default, Deadline Web Service listens on http://<server>:8081/api/slaves
+        resp = requests.get(f"{deadline_url}/api/slaves", timeout=5)
+        if resp.status_code == 200:
+            workers_data = resp.json()
+            
+            # Map lowercase short hostname to its state
+            worker_states = {}
+            for w in workers_data:
+                info = w.get('Info', {})
+                settings = w.get('Settings', {})
+                
+                # Fetch Name from Info (fallback to Settings)
+                name = info.get('Name') or settings.get('Name')
+                
+                # Determine state: Enabled = False in settings overrides Stat
+                if settings.get('Enable') is False:
+                    state = 'Disabled'
+                else:
+                    stat_code = info.get('Stat')
+                    if stat_code == 1:
+                        state = 'Rendering'
+                    elif stat_code == 2:
+                        state = 'Idle'
+                    elif stat_code == 3:
+                        state = 'Offline'
+                    elif stat_code == 4:
+                        state = 'Stalled'
+                    else:
+                        state = 'Offline'
+                
+                if name:
+                    # Strip domain suffix (e.g. "pbv-foeldy.friday.local" -> "pbv-foeldy")
+                    short_name = name.split('.')[0].lower()
+                    worker_states[short_name] = state
+
+            return jsonify({
+                'status': 'success',
+                'workers': worker_states
+            }), 200
+        else:
+            return jsonify({
+                'status': 'error',
+                'message': f'Deadline service returned status code {resp.status_code}'
+            }), resp.status_code
+    except requests.exceptions.RequestException as e:
+        # Gracefully handle connection errors so the page works even if Deadline is down
+        print(f"Error querying Deadline Web Service: {e}")
+        return jsonify({
+            'status': 'error',
+            'message': f'Could not connect to Deadline Web Service: {str(e)}'
+        }), 502
+    except Exception as e:
+        print(f"Unexpected error in get_deadline_status: {e}")
         return jsonify({'status': 'error', 'message': str(e)}), 500
 
 if __name__ == '__main__':
