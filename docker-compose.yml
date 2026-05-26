@@ -20,6 +20,7 @@ services:
       - ./users.json:/app/users.json
       - ./ha_config.json:/app/ha_config.json
       - ./ad_config.json:/app/ad_config.json
+      - ./deadline_config.json:/app/deadline_config.json
       - ./plugs.json:/app/plugs.json
     
     environment:

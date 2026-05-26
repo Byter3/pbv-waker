@@ -1,0 +1,16 @@
+{
+    "admin": {
+        "email": "admin@example.com",
+        "assigned_macs": [
+            "00:00:00:00:00:00"
+        ],
+        "is_admin": true
+    },
+    "username.example": {
+        "email": "user@example.com",
+        "assigned_macs": [
+            "00:11:22:33:44:55"
+        ],
+        "is_admin": false
+    }
+}
