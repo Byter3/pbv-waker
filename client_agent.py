@@ -1,3 +1,5 @@
+import os
+import sys
 import psutil
 import socket
 import requests
@@ -112,6 +114,173 @@ wtsapi32.WTSFreeMemory.argtypes = [ctypes.c_void_p]
 wtsapi32.WTSFreeMemory.restype = None
 
 
+# ─── Windows Token / Process Creation APIs via ctypes ───────────────────────
+
+class STARTUPINFOW(ctypes.Structure):
+    _fields_ = [
+        ("cb", ctypes.wintypes.DWORD),
+        ("lpReserved", ctypes.wintypes.LPWSTR),
+        ("lpDesktop", ctypes.wintypes.LPWSTR),
+        ("lpTitle", ctypes.wintypes.LPWSTR),
+        ("dwX", ctypes.wintypes.DWORD),
+        ("dwY", ctypes.wintypes.DWORD),
+        ("dwXSize", ctypes.wintypes.DWORD),
+        ("dwYSize", ctypes.wintypes.DWORD),
+        ("dwXCountChars", ctypes.wintypes.DWORD),
+        ("dwYCountChars", ctypes.wintypes.DWORD),
+        ("dwFillAttribute", ctypes.wintypes.DWORD),
+        ("dwFlags", ctypes.wintypes.DWORD),
+        ("wShowWindow", ctypes.wintypes.WORD),
+        ("cbReserved2", ctypes.wintypes.WORD),
+        ("lpReserved2", ctypes.POINTER(ctypes.c_byte)),
+        ("hStdInput", ctypes.wintypes.HANDLE),
+        ("hStdOutput", ctypes.wintypes.HANDLE),
+        ("hStdError", ctypes.wintypes.HANDLE),
+    ]
+
+class PROCESS_INFORMATION(ctypes.Structure):
+    _fields_ = [
+        ("hProcess", ctypes.wintypes.HANDLE),
+        ("hThread", ctypes.wintypes.HANDLE),
+        ("dwProcessId", ctypes.wintypes.DWORD),
+        ("dwThreadId", ctypes.wintypes.DWORD),
+    ]
+
+advapi32 = ctypes.WinDLL("advapi32", use_last_error=True)
+
+# WTSQueryUserToken
+wtsapi32.WTSQueryUserToken.argtypes = [
+    ctypes.wintypes.DWORD,   # SessionId
+    ctypes.POINTER(ctypes.wintypes.HANDLE)  # phToken
+]
+wtsapi32.WTSQueryUserToken.restype = ctypes.wintypes.BOOL
+
+# CreateProcessAsUserW
+advapi32.CreateProcessAsUserW.argtypes = [
+    ctypes.wintypes.HANDLE,  # hToken
+    ctypes.wintypes.LPCWSTR, # lpApplicationName
+    ctypes.wintypes.LPWSTR,  # lpCommandLine
+    ctypes.c_void_p,         # lpProcessAttributes
+    ctypes.c_void_p,         # lpThreadAttributes
+    ctypes.wintypes.BOOL,    # bInheritHandles
+    ctypes.wintypes.DWORD,   # dwCreationFlags
+    ctypes.c_void_p,         # lpEnvironment
+    ctypes.wintypes.LPCWSTR, # lpCurrentDirectory
+    ctypes.POINTER(STARTUPINFOW), # lpStartupInfo
+    ctypes.POINTER(PROCESS_INFORMATION) # lpProcessInformation
+]
+advapi32.CreateProcessAsUserW.restype = ctypes.wintypes.BOOL
+
+# WaitForSingleObject
+kernel32.WaitForSingleObject.argtypes = [
+    ctypes.wintypes.HANDLE,  # hHandle
+    ctypes.wintypes.DWORD   # dwMilliseconds
+]
+kernel32.WaitForSingleObject.restype = ctypes.wintypes.DWORD
+
+# GetExitCodeProcess
+kernel32.GetExitCodeProcess.argtypes = [
+    ctypes.wintypes.HANDLE,  # hProcess
+    ctypes.POINTER(ctypes.wintypes.DWORD) # lpExitCode
+]
+kernel32.GetExitCodeProcess.restype = ctypes.wintypes.BOOL
+
+# TerminateProcess
+kernel32.TerminateProcess.argtypes = [
+    ctypes.wintypes.HANDLE,  # hProcess
+    ctypes.wintypes.UINT    # uExitCode
+]
+kernel32.TerminateProcess.restype = ctypes.wintypes.BOOL
+
+# CloseHandle
+kernel32.CloseHandle.argtypes = [
+    ctypes.wintypes.HANDLE  # hObject
+]
+kernel32.CloseHandle.restype = ctypes.wintypes.BOOL
+
+
+def get_session_idle_via_helper(session_id):
+    """
+    Spawns pbv_helper.exe in the user's WTS session using WTSQueryUserToken
+    and CreateProcessAsUserW. Waits for completion (3s timeout) and reads the exit code.
+    Returns idle_seconds on success, or raises an Exception.
+    """
+    h_token = ctypes.wintypes.HANDLE()
+    if not wtsapi32.WTSQueryUserToken(session_id, ctypes.byref(h_token)):
+        err = ctypes.get_last_error()
+        raise OSError(f"WTSQueryUserToken failed for session {session_id} with error {err}")
+
+    try:
+        # Resolve path to pbv_helper.exe
+        base_dir = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, 'frozen', False) else __file__))
+        helper_path = os.path.join(base_dir, "pbv_helper.exe")
+        
+        # If running in python development mode, support running the python script directly
+        if not os.path.exists(helper_path) and not getattr(sys, 'frozen', False):
+            helper_script_path = os.path.join(base_dir, "pbv_helper.py")
+            if os.path.exists(helper_script_path):
+                cmd_line = ctypes.create_unicode_buffer(f'"{sys.executable}" "{helper_script_path}"')
+            else:
+                raise FileNotFoundError(f"Helper not found at {helper_path}")
+        else:
+            if not os.path.exists(helper_path):
+                raise FileNotFoundError(f"Helper not found at {helper_path}")
+            cmd_line = ctypes.create_unicode_buffer(f'"{helper_path}"')
+
+        # Initialize structures
+        si = STARTUPINFOW()
+        si.cb = ctypes.sizeof(STARTUPINFOW)
+        si.lpDesktop = "winsta0\\default"
+        
+        pi = PROCESS_INFORMATION()
+
+        # Spawn helper in the user's session context
+        success = advapi32.CreateProcessAsUserW(
+            h_token,
+            None,
+            cmd_line,
+            None, None,
+            False,
+            0x08000000, # CREATE_NO_WINDOW
+            None, None,
+            ctypes.byref(si),
+            ctypes.byref(pi)
+        )
+
+        if not success:
+            err = ctypes.get_last_error()
+            raise OSError(f"CreateProcessAsUserW failed with error {err}")
+
+        try:
+            # Wait with a 3-second timeout
+            res = kernel32.WaitForSingleObject(pi.hProcess, 3000)
+            if res == 0x00000102: # WAIT_TIMEOUT
+                log.warning("Helper process for session %d timed out. Terminating...", session_id)
+                kernel32.TerminateProcess(pi.hProcess, 999999)
+                raise TimeoutError("Helper process timed out")
+            elif res != 0x00000000: # Not WAIT_OBJECT_0
+                err = ctypes.get_last_error()
+                raise OSError(f"WaitForSingleObject failed with error {err}")
+
+            # Get exit code
+            exit_code = ctypes.wintypes.DWORD()
+            if not kernel32.GetExitCodeProcess(pi.hProcess, ctypes.byref(exit_code)):
+                err = ctypes.get_last_error()
+                raise OSError(f"GetExitCodeProcess failed with error {err}")
+
+            if exit_code.value == 999999:
+                raise RuntimeError("Helper reported internal failure (exit code 999999)")
+
+            return float(exit_code.value)
+
+        finally:
+            kernel32.CloseHandle(pi.hProcess)
+            kernel32.CloseHandle(pi.hThread)
+
+    finally:
+        kernel32.CloseHandle(h_token)
+
+
 def _query_session_string(session_id, info_class):
     """Query a string value from a WTS session."""
     buf = ctypes.wintypes.LPWSTR()
@@ -222,8 +391,13 @@ def get_active_sessions():
             if si.State == WTS_DISCONNECTED:
                 session_type = "disconnected"
 
-            # Get idle time
-            idle_seconds = _query_session_idle_seconds(si.SessionId)
+            # Get idle time via session helper, falling back to WTS query on error
+            try:
+                idle_seconds = get_session_idle_via_helper(si.SessionId)
+            except Exception as e:
+                # Log at info level so it's visible, but fallback gracefully
+                log.info("Session %d helper query failed (%s), falling back to WTS query", si.SessionId, e)
+                idle_seconds = _query_session_idle_seconds(si.SessionId)
 
             sessions.append({
                 "username": username,
