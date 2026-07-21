@@ -1,16 +1,71 @@
 # Portainer Community Edition / Web Editor stack.
-#
-# Build the application image on the Docker host before deploying:
-#   docker build --pull -t pbv-waker:climate-grafana-20260722 /home/terike/wakeonlan-webapp-app
+# Copy the application source to /home/terike/wakeonlan-webapp-app first.
+# A one-shot initializer installs pinned dependencies into a named volume before
+# the app starts, so no custom image build is needed and the installer never sees
+# the HA/AD configuration or mutable production data.
 #
 # Add PBV_WAKER_SECRET_KEY and PBV_WAKER_DEFAULT_ADMIN_PASSWORD in Portainer's
 # stack environment-variable section. Do not paste either value into this file.
 
 services:
+  pbv-waker-deps:
+    image: python:3.12-slim
+    restart: "no"
+
+    labels:
+      com.postboxvisual.pbv-waker.dependencies: "2026-07-22"
+
+    entrypoint:
+      - /bin/sh
+      - -c
+    command:
+      - |
+        set -eu
+        if [ ! -f /venv/.ready ]; then
+          python -m venv --clear /venv
+          /venv/bin/python -m pip install \
+            --disable-pip-version-check \
+            --no-cache-dir \
+            --only-binary=:all: \
+            -r /requirements.portainer.txt
+          touch /venv/.ready
+        fi
+
+    volumes:
+      # This service deliberately receives only the dependency list and venv.
+      - /home/terike/wakeonlan-webapp-app/requirements.portainer.txt:/requirements.portainer.txt:ro
+      - pbv-waker-python-20260722:/venv
+
   pbv-waker:
-    image: pbv-waker:climate-grafana-20260722
+    image: python:3.12-slim
     container_name: pbv-waker
     restart: unless-stopped
+    working_dir: /app
+
+    entrypoint:
+      - /bin/sh
+      - -c
+    command:
+      - |
+        set -eu
+        waited=0
+        while [ ! -f /venv/.ready ]; do
+          if [ "$$waited" -ge 300 ]; then
+            echo "Timed out waiting for the Python environment" >&2
+            exit 1
+          fi
+          sleep 2
+          waited=$$((waited + 2))
+        done
+        exec /venv/bin/python /app/app.py
+
+    depends_on:
+      - pbv-waker-deps
+
+    labels:
+      # Bump this value whenever copied application source changes so Portainer
+      # recreates the app container during a stack update.
+      com.postboxvisual.pbv-waker.release: "2026-07-22-climate-grafana"
 
     # Wake-on-LAN requires broadcast access to the Docker host's LAN.
     # The application therefore listens directly on host TCP port 5000.
@@ -19,10 +74,21 @@ services:
     environment:
       FLASK_ENV: production
       PYTHONUNBUFFERED: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
       PBV_WAKER_SECRET_KEY: ${PBV_WAKER_SECRET_KEY:?Set PBV_WAKER_SECRET_KEY in Portainer}
       PBV_WAKER_DEFAULT_ADMIN_PASSWORD: ${PBV_WAKER_DEFAULT_ADMIN_PASSWORD:?Set the retained admin password in Portainer}
 
     volumes:
+      # Mount only the server-side application files the Flask service needs.
+      # Keeping /app itself writable avoids nested-mount portability problems;
+      # every source file and directory remains read-only.
+      - /home/terike/wakeonlan-webapp-app/app.py:/app/app.py:ro
+      - /home/terike/wakeonlan-webapp-app/ad_integration.py:/app/ad_integration.py:ro
+      - /home/terike/wakeonlan-webapp-app/home_assistant.py:/app/home_assistant.py:ro
+      - /home/terike/wakeonlan-webapp-app/templates:/app/templates:ro
+      - /home/terike/wakeonlan-webapp-app/static:/app/static:ro
+      - pbv-waker-python-20260722:/venv:ro
+
       # Mutable application state.
       - /home/terike/wakeonlan-webapp-data/workstations.json:/app/workstations.json
       - /home/terike/wakeonlan-webapp-data/users.json:/app/users.json
@@ -37,10 +103,16 @@ services:
     healthcheck:
       test:
         - CMD
-        - python
+        - /venv/bin/python
         - -c
         - import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/login', timeout=5)
       interval: 30s
       timeout: 6s
       retries: 3
-      start_period: 20s
+      start_period: 300s
+
+volumes:
+  # Use a new volume name whenever requirements.portainer.txt changes. Keeping
+  # the previous volume makes dependency rollback immediate and avoids clearing
+  # an environment that a running release may still be using.
+  pbv-waker-python-20260722:

@@ -92,21 +92,33 @@ source path.
 ### Portainer Web Editor
 
 For Portainer Community Edition deployments managed through the Web Editor,
-use `compose.portainer.yaml`. Copy the application source to the Docker host and
-build a versioned local image before deploying the stack; Portainer then manages
-the container while the application data remains in the absolute host bind
-mounts.
+use `compose.portainer.yaml`. Copy the application source to
+`/home/terike/wakeonlan-webapp-app`. The stack uses the official
+`python:3.12-slim` image and bind-mounts only the required source files and
+directories read-only. A one-shot
+`pbv-waker-deps` service installs the fully pinned `requirements.portainer.txt`
+into a named virtual-environment volume before the application starts. The
+initializer has no HA/AD configuration or mutable data mounts. This matches
+Portainer stacks that mount small local services directly and avoids a separate
+image-build step. The first deployment requires access to Docker Hub and PyPI
+and can take longer while dependencies install. An exited (0)
+`pbv-waker-deps` container after deployment is expected.
 
-```bash
-docker build --pull \
-  -t pbv-waker:climate-grafana-20260722 \
-  /home/terike/wakeonlan-webapp-app
-```
+The application container mounts only `app.py`, `ad_integration.py`,
+`home_assistant.py`, `templates/`, and `static/` from the copied source. Private
+runtime JSON remains exclusively in `/home/terike/wakeonlan-webapp-data` and is
+mounted separately.
+
+For source-only updates, copy the new source atomically, bump the
+`com.postboxvisual.pbv-waker.release` label in the stack, and update the stack so
+the app container is recreated. When `requirements.portainer.txt` changes, also
+use a new versioned `pbv-waker-python-*` volume name and dependency label. This
+builds the new environment alongside the rollback copy instead of clearing an
+environment that the running release might still use.
 
 Paste `compose.portainer.yaml` into **Stacks -> Add stack -> Web editor** and add
 `PBV_WAKER_SECRET_KEY` plus `PBV_WAKER_DEFAULT_ADMIN_PASSWORD` under the stack's
-environment variables. The built-in username remains `admin`. Build the image
-on the same Docker environment/node that Portainer will deploy to.
+environment variables. The built-in username remains `admin`.
 
 ## Climate control
 
