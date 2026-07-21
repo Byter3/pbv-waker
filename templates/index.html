@@ -13,20 +13,9 @@
 </head>
 
 <body>
-    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
-        <a class="navbar-brand" href="#">
-            <img src="{{ url_for('static', filename='img/postbox_logo.png') }}" alt="Logo" style="height: 40px;"
-                class="d-inline-block align-top mr-2">
-            WakeOnLan
-        </a>
-        <div class="ml-auto text-light">
-            Welcome, {{ user.id }}
-            {% if user.is_admin %}
-            <a href="/admin" class="btn btn-warning btn-sm ml-2">Admin Dashboard</a>
-            {% endif %}
-            <a href="/logout" class="btn btn-danger btn-sm ml-2">Logout</a>
-        </div>
-    </nav>
+    {% with active_page='workstations' %}
+        {% include '_navbar.html' %}
+    {% endwith %}
     <div class="container-fluid glass-panel p-4 mt-4" style="max-width: 95%;">
         <h1 class="mb-4 text-center">Workstation List</h1>
         

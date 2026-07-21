@@ -28,7 +28,7 @@ def get_idle_seconds():
     # Calculate difference, handling 32-bit unsigned rollover
     # using modulo 2^32 arithmetic
     idle_ms = (current_tick - lii.dwTime) & 0xFFFFFFFF
-    
+
     # Return in seconds
     return int(idle_ms / 1000)
 
@@ -37,6 +37,6 @@ if __name__ == "__main__":
     if idle_seconds < 0:
         # Exit with a special error code (999999) if query fails
         sys.exit(999999)
-    
+
     # Exit with the idle seconds as the process exit code
     sys.exit(idle_seconds)

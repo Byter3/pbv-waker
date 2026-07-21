@@ -24,7 +24,9 @@ services:
       - ./plugs.json:/app/plugs.json
     
     environment:
-      - FLASK_ENV=production
+      FLASK_ENV: production
+      PBV_WAKER_SECRET_KEY: ${PBV_WAKER_SECRET_KEY:?Set PBV_WAKER_SECRET_KEY before deployment}
+      PBV_WAKER_DEFAULT_ADMIN_PASSWORD: ${PBV_WAKER_DEFAULT_ADMIN_PASSWORD:?Set the retained admin password before deployment}
 
   # Optional: Uncomment if you want nginx reverse proxy
   # Note: When using host network mode for pbv-waker, 

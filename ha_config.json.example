@@ -1,4 +1,37 @@
 {
     "url": "http://10.10.101.X:8123",
-    "token": "your_home_assistant_long_lived_access_token_here"
+    "token": "your_home_assistant_long_lived_access_token_here",
+    "climate_entities": {
+        "unit1": {
+            "entity_id": "climate.replace_with_unit_1",
+            "name": "Climate Unit 1",
+            "room": "Room 1"
+        },
+        "unit2": {
+            "entity_id": "climate.replace_with_unit_2",
+            "name": "Climate Unit 2",
+            "room": "Room 2"
+        },
+        "unit3": {
+            "entity_id": "climate.replace_with_unit_3",
+            "name": "Climate Unit 3",
+            "room": "Room 3"
+        },
+        "unit4": {
+            "entity_id": "climate.replace_with_unit_4",
+            "name": "Climate Unit 4",
+            "room": "Room 4"
+        },
+        "unit5": {
+            "entity_id": "climate.replace_with_unit_5",
+            "name": "Climate Unit 5",
+            "room": "Room 5"
+        },
+        "unit6": {
+            "entity_id": "climate.replace_with_unit_6",
+            "name": "Climate Unit 6",
+            "room": "Room 6"
+        }
+    },
+    "_climate_policy_note": "Documentation only; the server fixes mode to cool/off, temperature to whole-number 17-30 C, and fan to auto or level1-level5. It cannot be overridden here."
 }

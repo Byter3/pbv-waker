@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ climate_csrf_token | default('', true) }}">
+    <title>Climate Control</title>
+    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/style.css') }}" rel="stylesheet">
+</head>
+
+<body>
+    {% with active_page='climate' %}
+        {% include '_navbar.html' %}
+    {% endwith %}
+
+    <main class="climate-page" id="climate-app" data-refresh-interval="30000" aria-busy="true">
+        <div class="climate-shell">
+            <header class="climate-hero">
+                <div>
+                    <p class="climate-eyebrow">Postbox Visual · Office comfort</p>
+                    <h1>Climate Control</h1>
+                    <p class="climate-intro">Set the target temperature and fan speed for each room.</p>
+                </div>
+                <div class="climate-toolbar">
+                    <span class="climate-sync-time" id="climate-sync-time">Connecting to Home Assistant…</span>
+                    <button class="climate-refresh-button" id="climate-refresh-button" type="button">
+                        <span aria-hidden="true">↻</span>
+                        Refresh
+                    </button>
+                </div>
+            </header>
+
+            <div class="climate-page-status" id="climate-page-status" role="status" aria-live="polite" hidden></div>
+
+            <section class="climate-grid" id="climate-grid" aria-label="Office air conditioners">
+                {% for _ in range(6) %}
+                <div class="glass-panel climate-card-skeleton" data-loading="true" aria-hidden="true">
+                    <span class="climate-skeleton-line climate-skeleton-line--short"></span>
+                    <span class="climate-skeleton-line climate-skeleton-line--title"></span>
+                    <span class="climate-skeleton-dial"></span>
+                    <span class="climate-skeleton-line"></span>
+                    <span class="climate-skeleton-line"></span>
+                </div>
+                {% endfor %}
+            </section>
+        </div>
+    </main>
+
+    <template id="climate-card-template">
+        <article class="glass-panel climate-card is-loading" aria-busy="false">
+            <div class="climate-card__topline">
+                <div class="climate-card__heading">
+                    <p class="climate-card__room"></p>
+                    <h2 class="climate-card__name"></h2>
+                </div>
+                <span class="climate-status-badge">
+                    <span class="climate-status-badge__dot" aria-hidden="true"></span>
+                    <span class="climate-status-badge__text">Loading</span>
+                </span>
+            </div>
+
+            <div class="climate-primary-control">
+                <button class="climate-power-button" type="button" data-action="power" aria-pressed="false">
+                    <span class="climate-power-button__icon" aria-hidden="true">⏻</span>
+                    <span class="climate-power-button__text">Turn on</span>
+                </button>
+
+                <div class="climate-dial" role="img">
+                    <div class="climate-dial__core">
+                        <span class="climate-dial__mode">Target</span>
+                        <span class="climate-dial__value"><strong>—</strong><sup>°C</sup></span>
+                        <span class="climate-dial__state">HA state</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="climate-temperature-controls" aria-label="Target temperature">
+                <button class="climate-step-button" type="button" data-action="temperature-down" aria-label="Lower target temperature">
+                    <span aria-hidden="true">−</span>
+                </button>
+                <div class="climate-temperature-readout">
+                    <span>Target temperature</span>
+                    <strong class="climate-temperature-readout__value">— °C</strong>
+                </div>
+                <button class="climate-step-button" type="button" data-action="temperature-up" aria-label="Raise target temperature">
+                    <span aria-hidden="true">+</span>
+                </button>
+            </div>
+
+            <fieldset class="climate-fan-control">
+                <legend>Fan speed</legend>
+                <div class="climate-fan-options" role="group" aria-label="Fan speed">
+                    <button type="button" data-action="fan" data-fan-mode="auto">Auto</button>
+                    <button type="button" data-action="fan" data-fan-mode="level1" aria-label="Fan speed 1">1</button>
+                    <button type="button" data-action="fan" data-fan-mode="level2" aria-label="Fan speed 2">2</button>
+                    <button type="button" data-action="fan" data-fan-mode="level3" aria-label="Fan speed 3">3</button>
+                    <button type="button" data-action="fan" data-fan-mode="level4" aria-label="Fan speed 4">4</button>
+                    <button type="button" data-action="fan" data-fan-mode="level5" aria-label="Fan speed 5">5</button>
+                </div>
+            </fieldset>
+
+            <div class="climate-card__footer">
+                <span class="climate-cooling-lock"><span aria-hidden="true">❄</span> Cooling only · Locked</span>
+                <span class="climate-card__feedback" role="status" aria-live="polite"></span>
+            </div>
+        </article>
+    </template>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+    <script src="{{ url_for('static', filename='js/climate.js') }}"></script>
+</body>
+
+</html>

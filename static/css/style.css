@@ -55,7 +55,10 @@ body {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 100vh;
+    min-height: 100vh;
+    height: auto;
+    padding: 2rem 0;
+    overflow-x: hidden;
     flex-direction: column;
     /* Allow stacking of welcome text and login box */
 }
@@ -352,8 +355,8 @@ th.sortable.sort-desc {
     /* padding removed to allow full-width header */
     text-align: center;
     width: 100%;
-    max-width: 700px;
-    /* Wider to fit two buttons in a row */
+    max-width: 900px;
+    /* Wide enough for the three PBV service lockups on desktop */
 }
 
 .external-title {
@@ -411,6 +414,17 @@ th.sortable.sort-desc {
     border-color: rgba(255, 255, 255, 0.6);
 }
 
+.service-btn:focus-visible {
+    outline: 3px solid rgba(255, 210, 0, 0.78);
+    outline-offset: 4px;
+}
+
+.service-btn--grafana:hover,
+.service-btn--grafana:focus-visible {
+    border-color: rgba(255, 159, 64, 0.82);
+    box-shadow: 0 0 26px rgba(255, 121, 0, 0.22), inset 0 0 12px rgba(255, 174, 0, 0.1);
+}
+
 .separator-line {
     width: 1px;
     height: 50px;
@@ -427,6 +441,10 @@ th.sortable.sort-desc {
     width: auto;
     object-fit: contain;
     filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+}
+
+.service-logo--grafana {
+    height: 48px;
 }
 
 /* Power Status Indicators */
@@ -809,4 +827,943 @@ th.session-group-header {
     color: #ff6b7a;
     box-shadow: 0 0 12px rgba(220, 53, 69, 0.4);
     animation: pulse 1.5s ease-in-out infinite;
+}
+
+/* Shared application navigation */
+.app-navbar {
+    min-height: 62px;
+    padding: 0.55rem 1rem;
+}
+
+.app-navbar__brand {
+    display: inline-flex;
+    align-items: center;
+    margin-right: 1.5rem;
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+.app-navbar__logo {
+    width: 40px;
+    height: 40px;
+    margin-right: 0.65rem;
+    object-fit: contain;
+}
+
+.app-navbar__links {
+    align-items: center;
+    gap: 0.2rem;
+}
+
+.app-navbar .app-navbar__link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    color: rgba(255, 255, 255, 0.74) !important;
+    font-size: 0.83rem;
+    font-weight: 500;
+    letter-spacing: 0.025em;
+    text-shadow: none;
+    transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.app-navbar__icon {
+    display: inline-flex;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 210, 0, 0.9);
+}
+
+.app-navbar__icon svg {
+    width: 100%;
+    height: 100%;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.75;
+}
+
+.app-navbar__brand-mark {
+    position: relative;
+    display: inline-flex;
+    width: 34px;
+    height: 18px;
+    flex: 0 0 34px;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.app-navbar__brand-mark img {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: auto;
+    max-width: none;
+    height: auto;
+    filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.3));
+    transform: translate(-50%, -50%);
+}
+
+.app-navbar__brand-mark--wiki img,
+.app-navbar__brand-mark--ftrack img {
+    width: 38px;
+}
+
+.app-navbar__brand-mark--grafana {
+    width: 19px;
+    flex-basis: 19px;
+}
+
+.app-navbar__brand-mark--grafana img {
+    width: 18px;
+}
+
+.app-navbar .app-navbar__link:hover,
+.app-navbar .app-navbar__link:focus-visible {
+    color: #fff !important;
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.12);
+    transform: translateY(-1px);
+}
+
+.app-navbar .nav-item.active .app-navbar__link {
+    color: #fff !important;
+    background: linear-gradient(135deg, rgba(247, 151, 30, 0.32), rgba(255, 210, 0, 0.14));
+    border-color: rgba(255, 210, 0, 0.42);
+    box-shadow: inset 0 0 18px rgba(247, 151, 30, 0.1), 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+.app-navbar__external {
+    display: inline-block;
+    margin-left: -0.15rem;
+    font-size: 0.78em;
+    opacity: 0.65;
+    transform: translateY(-1px);
+}
+
+.app-navbar__account {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.55rem;
+    padding-left: 1rem;
+}
+
+.app-navbar__welcome {
+    margin-right: 0.2rem;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.78rem;
+    white-space: nowrap;
+}
+
+.app-navbar__welcome strong {
+    color: #fff;
+    font-weight: 600;
+}
+
+.app-navbar__action {
+    white-space: nowrap;
+}
+
+.app-navbar__action.active {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25), 0 5px 15px rgba(247, 151, 30, 0.4);
+}
+
+.app-navbar__toggler {
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    border-radius: 9px;
+}
+
+/* Climate Control */
+.climate-page {
+    --climate-blue: #25a7ff;
+    --climate-cyan: #55e2ff;
+    --climate-orange: #f7971e;
+    --climate-yellow: #ffd200;
+    --climate-green: #75f29a;
+    --climate-muted: rgba(255, 255, 255, 0.58);
+    padding: 0 2rem 3.5rem;
+}
+
+.climate-shell {
+    width: 100%;
+    max-width: 1480px;
+    margin: 0 auto;
+}
+
+.climate-hero {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2rem;
+    margin: 1rem 0 1.35rem;
+}
+
+.climate-eyebrow {
+    margin: 0 0 0.35rem;
+    color: var(--climate-yellow);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.climate-hero h1 {
+    margin: 0;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 600;
+    letter-spacing: -0.045em;
+    text-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+}
+
+.climate-intro {
+    max-width: 720px;
+    margin: 0.6rem 0 0;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.98rem;
+    line-height: 1.65;
+}
+
+.climate-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    flex: 0 0 auto;
+}
+
+.climate-sync-time {
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 0.74rem;
+    white-space: nowrap;
+}
+
+.climate-refresh-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-height: 40px;
+    padding: 0.55rem 0.9rem;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 10px;
+    background: rgba(28, 28, 28, 0.32);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+
+.climate-refresh-button:hover:not(:disabled) {
+    border-color: rgba(255, 210, 0, 0.5);
+    background: rgba(247, 151, 30, 0.2);
+    transform: translateY(-1px);
+}
+
+.climate-refresh-button:disabled {
+    cursor: wait;
+    opacity: 0.55;
+}
+
+.climate-refresh-button.is-loading span {
+    animation: climate-spin 0.85s linear infinite;
+}
+
+.climate-page-status {
+    margin: 0 0 1.25rem;
+    padding: 0.85rem 1rem;
+    border-radius: 11px;
+    font-size: 0.8rem;
+    line-height: 1.45;
+}
+
+.climate-page-status--error {
+    border: 1px solid rgba(255, 86, 108, 0.42);
+    background: rgba(139, 24, 42, 0.28);
+    color: #ffd2d9;
+}
+
+.climate-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
+}
+
+.climate-card {
+    isolation: isolate;
+    min-width: 0;
+    min-height: 560px;
+    padding: 1.25rem;
+    border-color: rgba(255, 255, 255, 0.14);
+    background:
+        radial-gradient(circle at 80% 12%, rgba(37, 167, 255, 0.12), transparent 34%),
+        rgba(34, 34, 34, 0.48);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.28), inset 0 1px rgba(255, 255, 255, 0.04);
+    transition: border-color 0.28s ease, box-shadow 0.28s ease, transform 0.28s ease;
+}
+
+.climate-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(85, 226, 255, 0.28);
+    box-shadow: 0 22px 52px rgba(0, 0, 0, 0.34), 0 0 24px rgba(37, 167, 255, 0.08);
+}
+
+.climate-card > * {
+    position: relative;
+    z-index: 1;
+}
+
+.climate-card.is-pending {
+    border-color: rgba(85, 226, 255, 0.5);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(37, 167, 255, 0.14), 0 0 32px rgba(37, 167, 255, 0.12);
+}
+
+.climate-card.is-error {
+    border-color: rgba(255, 86, 108, 0.48);
+}
+
+.climate-card__topline {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 58px;
+}
+
+.climate-card__heading {
+    min-width: 0;
+}
+
+.climate-card__room {
+    margin: 0 0 0.25rem;
+    overflow: hidden;
+    color: var(--climate-yellow);
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.13em;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.climate-card__name {
+    margin: 0;
+    overflow: hidden;
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.climate-status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex: 0 0 auto;
+    padding: 0.32rem 0.58rem;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.055);
+    color: rgba(255, 255, 255, 0.63);
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.climate-status-badge__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #9ba0a7;
+}
+
+.climate-card.is-on .climate-status-badge {
+    border-color: rgba(117, 242, 154, 0.28);
+    background: rgba(44, 167, 81, 0.15);
+    color: #a4ffbf;
+}
+
+.climate-card.is-on .climate-status-badge__dot {
+    background: var(--climate-green);
+    box-shadow: 0 0 9px rgba(117, 242, 154, 0.8);
+}
+
+.climate-card.is-unavailable .climate-status-badge {
+    border-color: rgba(255, 86, 108, 0.28);
+    background: rgba(161, 28, 49, 0.18);
+    color: #ff9ba9;
+}
+
+.climate-card.is-unavailable .climate-status-badge__dot {
+    background: #ff566c;
+}
+
+.climate-primary-control {
+    display: grid;
+    min-height: 260px;
+    place-items: center;
+    margin: 0.35rem 0 0.5rem;
+    position: relative;
+}
+
+.climate-power-button {
+    position: absolute;
+    top: 0.25rem;
+    right: 0;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-height: 34px;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.055);
+    color: rgba(255, 255, 255, 0.68);
+    font-family: inherit;
+    font-size: 0.67rem;
+    font-weight: 600;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+    transition: all 0.2s ease;
+}
+
+.climate-power-button__icon {
+    font-size: 1rem;
+    line-height: 1;
+}
+
+.climate-power-button:hover:not(:disabled) {
+    border-color: rgba(255, 255, 255, 0.35);
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    transform: translateY(-1px);
+}
+
+.climate-card.is-on .climate-power-button {
+    border-color: rgba(255, 91, 108, 0.3);
+    background: rgba(170, 33, 52, 0.16);
+    color: #ffb2bd;
+}
+
+.climate-power-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.45;
+}
+
+.climate-dial {
+    --temperature-angle: 0deg;
+    display: grid;
+    width: 220px;
+    height: 220px;
+    margin-top: 1.4rem;
+    place-items: center;
+    border-radius: 50%;
+    background: conic-gradient(from 225deg,
+            var(--climate-blue) 0deg,
+            var(--climate-cyan) var(--temperature-angle),
+            rgba(255, 255, 255, 0.095) var(--temperature-angle),
+            rgba(255, 255, 255, 0.095) 270deg,
+            transparent 270deg,
+            transparent 360deg);
+    filter: drop-shadow(0 0 14px rgba(37, 167, 255, 0.15));
+    position: relative;
+    transition: filter 0.3s ease;
+}
+
+.climate-dial::before {
+    content: '';
+    position: absolute;
+    inset: 17px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.06), transparent 45%),
+        linear-gradient(145deg, rgba(30, 30, 30, 0.98), rgba(19, 19, 19, 0.96));
+    box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.24);
+}
+
+.climate-dial__core {
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+}
+
+.climate-dial__mode,
+.climate-dial__state {
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.66rem;
+    font-weight: 500;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+.climate-dial__value {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    margin: 0.2rem 0;
+    line-height: 1;
+}
+
+.climate-dial__value strong {
+    font-size: 4rem;
+    font-weight: 300;
+    letter-spacing: -0.075em;
+}
+
+.climate-dial__value sup {
+    margin: 0.48rem 0 0 0.22rem;
+    color: rgba(255, 255, 255, 0.74);
+    font-size: 0.88rem;
+    font-weight: 600;
+}
+
+.climate-card.is-off .climate-dial,
+.climate-card.is-unavailable .climate-dial {
+    filter: grayscale(1) opacity(0.56);
+}
+
+.climate-temperature-controls {
+    display: grid;
+    align-items: center;
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    gap: 0.65rem;
+    margin: 0.25rem 0 1rem;
+    transition: opacity 0.2s ease;
+}
+
+.climate-step-button {
+    display: grid;
+    width: 48px;
+    height: 48px;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.065);
+    color: #fff;
+    font-family: inherit;
+    font-size: 1.7rem;
+    font-weight: 300;
+    line-height: 1;
+    transition: all 0.2s ease;
+}
+
+.climate-step-button:hover:not(:disabled) {
+    border-color: rgba(85, 226, 255, 0.55);
+    background: rgba(37, 167, 255, 0.16);
+    box-shadow: 0 0 18px rgba(37, 167, 255, 0.15);
+    transform: translateY(-1px);
+}
+
+.climate-step-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.26;
+}
+
+.climate-temperature-readout {
+    display: flex;
+    align-items: center;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.climate-temperature-readout span {
+    color: rgba(255, 255, 255, 0.48);
+    font-size: 0.62rem;
+    letter-spacing: 0.055em;
+    text-transform: uppercase;
+}
+
+.climate-temperature-readout strong {
+    margin-top: 0.15rem;
+    font-size: 0.93rem;
+    font-weight: 600;
+}
+
+.climate-fan-control {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    transition: opacity 0.2s ease;
+}
+
+.climate-fan-control legend {
+    width: auto;
+    margin: 0 0 0.5rem;
+    padding: 0;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.climate-fan-options {
+    display: grid;
+    grid-template-columns: 1.45fr repeat(5, 1fr);
+    gap: 0.35rem;
+}
+
+.climate-fan-options button {
+    min-width: 0;
+    min-height: 38px;
+    padding: 0.4rem 0.25rem;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.045);
+    color: rgba(255, 255, 255, 0.55);
+    font-family: inherit;
+    font-size: 0.68rem;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.climate-fan-options button:hover:not(:disabled) {
+    border-color: rgba(85, 226, 255, 0.38);
+    color: #fff;
+}
+
+.climate-fan-options button.is-selected {
+    border-color: rgba(85, 226, 255, 0.5);
+    background: linear-gradient(145deg, rgba(37, 167, 255, 0.28), rgba(85, 226, 255, 0.12));
+    color: #fff;
+    box-shadow: inset 0 0 12px rgba(37, 167, 255, 0.1), 0 0 12px rgba(37, 167, 255, 0.08);
+}
+
+.climate-fan-options button:disabled {
+    cursor: not-allowed;
+}
+
+.climate-card.is-off .climate-temperature-controls,
+.climate-card.is-off .climate-fan-control,
+.climate-card.is-unavailable .climate-temperature-controls,
+.climate-card.is-unavailable .climate-fan-control {
+    opacity: 0.38;
+}
+
+.climate-card__footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 37px;
+    margin-top: 0.85rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.climate-cooling-lock {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex: 0 0 auto;
+    color: rgba(85, 226, 255, 0.65);
+    font-size: 0.61rem;
+    font-weight: 600;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+}
+
+.climate-card__feedback {
+    overflow: hidden;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.64rem;
+    line-height: 1.35;
+    text-align: right;
+    text-overflow: ellipsis;
+}
+
+.climate-card__feedback[data-type='pending'] {
+    color: #9ceaff;
+}
+
+.climate-card__feedback[data-type='success'] {
+    color: #9ff8ba;
+}
+
+.climate-card__feedback[data-type='error'] {
+    color: #ff9dab;
+}
+
+.climate-empty-state {
+    grid-column: 1 / -1;
+    padding: 3.5rem 2rem;
+    text-align: center;
+}
+
+.climate-empty-state > * {
+    position: relative;
+    z-index: 1;
+}
+
+.climate-empty-state h2 {
+    margin-bottom: 0.55rem;
+    font-size: 1.3rem;
+}
+
+.climate-empty-state p {
+    max-width: 540px;
+    margin: 0 auto 1.25rem;
+    color: rgba(255, 255, 255, 0.62);
+    font-size: 0.85rem;
+}
+
+.climate-card-skeleton {
+    min-height: 560px;
+    padding: 1.35rem;
+}
+
+.climate-card-skeleton > * {
+    position: relative;
+    z-index: 1;
+}
+
+.climate-card-skeleton::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: -110%;
+    width: 80%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.065), transparent);
+    animation: climate-shimmer 1.45s ease-in-out infinite;
+    pointer-events: none;
+}
+
+.climate-skeleton-line,
+.climate-skeleton-dial {
+    display: block;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.075);
+}
+
+.climate-skeleton-line {
+    width: 100%;
+    height: 38px;
+    margin-top: 1rem;
+}
+
+.climate-skeleton-line--short {
+    width: 34%;
+    height: 10px;
+    margin-top: 0;
+}
+
+.climate-skeleton-line--title {
+    width: 62%;
+    height: 20px;
+    margin-top: 0.45rem;
+}
+
+.climate-skeleton-dial {
+    width: 210px;
+    height: 210px;
+    margin: 2.2rem auto 1.4rem;
+    border-radius: 50%;
+}
+
+.climate-page button:focus-visible,
+.app-navbar a:focus-visible,
+.app-navbar button:focus-visible {
+    outline: 2px solid var(--climate-yellow, #ffd200);
+    outline-offset: 3px;
+}
+
+@keyframes climate-spin {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes climate-shimmer {
+    to { left: 130%; }
+}
+
+@media (max-width: 1199.98px) {
+    .climate-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 992px) and (max-width: 1499.98px) {
+    .app-navbar__brand {
+        margin-right: 0.55rem;
+    }
+
+    .app-navbar__brand > span {
+        display: none;
+    }
+
+    .app-navbar .app-navbar__link {
+        gap: 0.28rem;
+        padding: 0.48rem 0.45rem;
+        font-size: 0.75rem;
+    }
+
+    .app-navbar__brand-mark {
+        width: 29px;
+        flex-basis: 29px;
+    }
+
+    .app-navbar__brand-mark--wiki img,
+    .app-navbar__brand-mark--ftrack img {
+        width: 33px;
+    }
+
+    .app-navbar__brand-mark--grafana {
+        width: 17px;
+        flex-basis: 17px;
+    }
+
+    .app-navbar__brand-mark--grafana img {
+        width: 16px;
+    }
+
+    .app-navbar__account {
+        gap: 0.35rem;
+        padding-left: 0.35rem;
+    }
+
+    .app-navbar__welcome {
+        display: none;
+    }
+
+    .app-navbar__action {
+        padding-right: 0.55rem;
+        padding-left: 0.55rem;
+        font-size: 0.7rem;
+    }
+}
+
+@media (max-width: 991.98px) {
+    .app-navbar__links {
+        align-items: stretch;
+        gap: 0.25rem;
+        margin-top: 0.85rem;
+        padding-top: 0.85rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .app-navbar .app-navbar__link {
+        padding: 0.65rem 0.75rem;
+    }
+
+    .app-navbar__account {
+        align-items: stretch;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+        margin-top: 0.55rem;
+        padding: 0.75rem 0 0.25rem;
+        border-top: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .app-navbar__welcome {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        min-height: 30px;
+        margin-bottom: 0.25rem;
+    }
+}
+
+@media (max-width: 991.98px) {
+
+    .climate-page {
+        padding-right: 1.25rem;
+        padding-left: 1.25rem;
+    }
+
+    .climate-hero {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .climate-toolbar {
+        width: 100%;
+        justify-content: space-between;
+    }
+}
+
+@media (max-width: 719.98px) {
+    .climate-page {
+        padding-right: 0.85rem;
+        padding-bottom: 2.5rem;
+        padding-left: 0.85rem;
+    }
+
+    .climate-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .climate-sync-time {
+        white-space: normal;
+    }
+
+    .climate-card,
+    .climate-card-skeleton {
+        min-height: 540px;
+    }
+}
+
+@media (max-width: 419.98px) {
+    .climate-card {
+        padding: 1rem;
+    }
+
+    .climate-card__name {
+        max-width: 190px;
+    }
+
+    .climate-dial {
+        width: 200px;
+        height: 200px;
+    }
+
+    .climate-dial__value strong {
+        font-size: 3.55rem;
+    }
+
+    .climate-fan-options {
+        gap: 0.25rem;
+    }
+
+    .climate-card__footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .climate-card__feedback {
+        min-height: 0.9rem;
+        text-align: left;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .climate-page *,
+    .app-navbar * {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }

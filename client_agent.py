@@ -214,7 +214,7 @@ def get_session_idle_via_helper(session_id):
         # Resolve path to pbv_helper.exe
         base_dir = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, 'frozen', False) else __file__))
         helper_path = os.path.join(base_dir, "pbv_helper.exe")
-        
+
         # If running in python development mode, support running the python script directly
         if not os.path.exists(helper_path) and not getattr(sys, 'frozen', False):
             helper_script_path = os.path.join(base_dir, "pbv_helper.py")
@@ -231,7 +231,7 @@ def get_session_idle_via_helper(session_id):
         si = STARTUPINFOW()
         si.cb = ctypes.sizeof(STARTUPINFOW)
         si.lpDesktop = "winsta0\\default"
-        
+
         pi = PROCESS_INFORMATION()
 
         # Spawn helper in the user's session context

@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 workstations.txt
 workstations.json
+last_sync.json
 users.json
 ad_config.json
 ha_config.json
@@ -11,6 +12,9 @@ plugs.json
 .idea/
 venv/
 .venv/
+.env
+.env.*
+!.env.example
 
 # Build artifacts
 build/
@@ -22,4 +26,5 @@ res/Postbox_ident.jpg
 static/img/Postbox_ident.jpg
 static/img/postbox_logo.png
 *.png
+!static/img/grafana_transparent.png
 *.exe

@@ -10,17 +10,9 @@
 </head>
 
 <body>
-    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
-        <a class="navbar-brand" href="/">
-            <img src="{{ url_for('static', filename='img/postbox_logo.png') }}" alt="Logo" style="height: 40px;"
-                class="d-inline-block align-top mr-2">
-            WakeOnLan
-        </a>
-        <div class="ml-auto">
-            <a href="/" class="btn btn-secondary btn-sm">Back to Home</a>
-            <a href="/logout" class="btn btn-danger btn-sm">Logout</a>
-        </div>
-    </nav>
+    {% with active_page='admin' %}
+        {% include '_navbar.html' %}
+    {% endwith %}
 
     <div class="container-fluid glass-panel p-4 mt-4" style="max-width: 95%;">
         <h1>Admin Dashboard</h1>

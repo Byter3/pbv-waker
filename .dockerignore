@@ -1,0 +1,41 @@
+# Version-control and Codex metadata
+.git/
+.gitignore
+.agents/
+.codex/
+
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+
+# Runtime data and secrets (mounted by docker-compose.yml)
+ad_config.json
+deadline_config.json
+ha_config.json
+plugs.json
+users.json
+workstations.json
+workstations.txt
+last_sync.json
+.env
+.env.*
+!.env.example
+
+# Build and editor artifacts
+build/
+dist/
+*.spec
+*.exe
+.idea/
+.vscode/
+*.log
+*.tmp
+
+# Keep all *.example files, templates, and static assets in the image.

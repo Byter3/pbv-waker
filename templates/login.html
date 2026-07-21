@@ -52,7 +52,8 @@
             <div class="external-title">Looking for something else?</div>
 
             <div class="external-buttons-row">
-                <a href="https://postbox-visual.ftrackapp.com/" class="service-btn" target="_blank">
+                <a href="https://postbox-visual.ftrackapp.com/" class="service-btn" target="_blank"
+                    rel="noopener noreferrer" aria-label="Open PBV ftrack">
                     <img src="{{ url_for('static', filename='img/pbv_transparent.png') }}" class="service-logo"
                         alt="Postbox">
                     <div class="separator-line"></div>
@@ -60,12 +61,22 @@
                         alt="Ftrack">
                 </a>
 
-                <a href="http://wiki.postboxvisual.com/" class="service-btn" target="_blank">
+                <a href="https://wiki.postboxvisual.com/" class="service-btn" target="_blank"
+                    rel="noopener noreferrer" aria-label="Open PBV Wiki">
                     <img src="{{ url_for('static', filename='img/pbv_transparent.png') }}" class="service-logo"
                         alt="Postbox">
                     <div class="separator-line"></div>
                     <img src="{{ url_for('static', filename='img/wiki_transparent.png') }}" class="service-logo"
                         alt="Wiki">
+                </a>
+
+                <a href="https://grafana.postboxvisual.com/" class="service-btn service-btn--grafana" target="_blank"
+                    rel="noopener noreferrer" aria-label="Open PBV Grafana">
+                    <img src="{{ url_for('static', filename='img/pbv_transparent.png') }}" class="service-logo"
+                        alt="Postbox">
+                    <div class="separator-line"></div>
+                    <img src="{{ url_for('static', filename='img/grafana_transparent.png') }}"
+                        class="service-logo service-logo--grafana" alt="Grafana">
                 </a>
             </div>
         </div>

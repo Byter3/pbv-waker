@@ -1,19 +1,63 @@
-from flask import Flask, render_template, redirect, url_for, request, flash, jsonify, Response
+from flask import Flask, render_template, redirect, url_for, request, flash, jsonify, Response, session
 import os
 import json
 import datetime
+import hmac
+import secrets
 import threading
 import time
 import requests
 from wakeonlan import send_magic_packet
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from ad_integration import authenticate_user, sync_users_from_ad
+from home_assistant import (
+    CLIMATE_FAN_MODES,
+    CLIMATE_MAX_TEMPERATURE,
+    CLIMATE_MIN_TEMPERATURE,
+    DEFAULT_CLIMATE_UNITS,
+    HomeAssistantAuthenticationError,
+    HomeAssistantClient,
+    HomeAssistantConfigurationError,
+    HomeAssistantConnectionError,
+    HomeAssistantError,
+    HomeAssistantNotFoundError,
+    HomeAssistantResponseError,
+    load_climate_units,
+    normalize_climate_state,
+)
 
 app = Flask(__name__)
-app.secret_key = 'your_secret_key'
+
+# Production deployments provide a stable private key. Local runs fall back to
+# an ephemeral key, which is safe but intentionally invalidates sessions after
+# every process restart.
+app.secret_key = os.environ.get('PBV_WAKER_SECRET_KEY')
+if not app.secret_key:
+    app.secret_key = secrets.token_hex(32)
+    app.logger.warning(
+        'PBV_WAKER_SECRET_KEY is not set; using an ephemeral session key.'
+    )
+
+DEFAULT_ADMIN_USERNAME = 'admin'
+DEFAULT_ADMIN_PASSWORD_ENV = 'PBV_WAKER_DEFAULT_ADMIN_PASSWORD'
 
 # Lock to prevent concurrent read-modify-write on workstations.json
 workstation_lock = threading.Lock()
+
+# Home Assistant IR commands for the same physical AC must never overlap.
+# Locks are keyed by the final configured entity ID (not by the browser key).
+climate_command_locks = {}
+climate_command_locks_guard = threading.Lock()
+
+CLIMATE_CSRF_SESSION_KEY = '_climate_csrf_token'
+
+@app.after_request
+def prevent_climate_response_caching(response):
+    """Keep authenticated climate state and CSRF tokens out of shared caches."""
+    if request.path == '/climate' or request.path.startswith('/api/climate'):
+        response.headers['Cache-Control'] = 'no-store'
+        response.headers['Pragma'] = 'no-cache'
+    return response
 
 def time_ago(timestamp_str):
     if not timestamp_str:
@@ -110,19 +154,35 @@ def read_users():
 def save_users(users):
     save_json('users.json', users)
 
+def authenticate_builtin_admin(username, password):
+    """Authenticate the retained local admin without publishing its password."""
+    configured_password = os.environ.get(DEFAULT_ADMIN_PASSWORD_ENV)
+    if not configured_password:
+        return False
+    return (
+        hmac.compare_digest(username, DEFAULT_ADMIN_USERNAME)
+        and hmac.compare_digest(password, configured_password)
+    )
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
         username = request.form['username']
         password = request.form['password']
         
-        # In production, use authenticate_user(username, password)
-        # For testing without AD, we can have a bypass or mock
-        if authenticate_user(username, password) or (username == 'admin' and password == 'admin'):
+        builtin_admin_login = authenticate_builtin_admin(username, password)
+        if builtin_admin_login or authenticate_user(username, password):
             users = read_users()
             if username not in users:
-                # Auto-register valid AD user
-                users[username] = {'email': '', 'assigned_macs': [], 'is_admin': False}
+                # Auto-register valid AD users and the retained built-in admin.
+                users[username] = {
+                    'email': '',
+                    'assigned_macs': [],
+                    'is_admin': builtin_admin_login,
+                }
+                save_users(users)
+            elif builtin_admin_login and not users[username].get('is_admin', False):
+                users[username]['is_admin'] = True
                 save_users(users)
             
             user = User(username, users[username])
@@ -146,6 +206,222 @@ def home():
     # User requested that even admins should only see assigned computers on the home page
     workstations = [ws for ws in all_workstations if ws['mac'] in current_user.assigned_macs]
     return render_template('index.html', workstations=workstations, user=current_user, now=datetime.datetime.now())
+
+
+def get_climate_backend():
+    """Build the climate client and fixed allowlist from server-side config."""
+    ha_config = load_json('ha_config.json', {})
+    units = load_climate_units(ha_config)
+    client = HomeAssistantClient.from_config(ha_config)
+    return client, units
+
+
+def get_climate_csrf_token():
+    """Return a session-bound token used only by climate JSON writes."""
+    token = session.get(CLIMATE_CSRF_SESSION_KEY)
+    if not isinstance(token, str) or not token:
+        token = secrets.token_urlsafe(32)
+        session[CLIMATE_CSRF_SESSION_KEY] = token
+    return token
+
+
+def validate_climate_csrf(payload):
+    """Validate the climate token from the request header or JSON payload."""
+    supplied = request.headers.get('X-CSRF-Token')
+    if not supplied and isinstance(payload, dict):
+        supplied = payload.get('csrf_token')
+
+    expected = session.get(CLIMATE_CSRF_SESSION_KEY)
+    if not isinstance(supplied, str) or not isinstance(expected, str):
+        return False
+    return hmac.compare_digest(supplied, expected)
+
+
+def get_climate_command_lock(entity_id):
+    """Return the process-local serialization lock for a physical AC entity."""
+    with climate_command_locks_guard:
+        lock = climate_command_locks.get(entity_id)
+        if lock is None:
+            lock = threading.Lock()
+            climate_command_locks[entity_id] = lock
+        return lock
+
+
+def climate_error(message, status_code):
+    return jsonify({'status': 'error', 'message': message}), status_code
+
+
+def home_assistant_climate_error(exc):
+    """Map internal HA failures to useful responses without leaking secrets."""
+    print("Climate Home Assistant error: {}".format(type(exc).__name__))
+    if isinstance(exc, HomeAssistantConfigurationError):
+        return climate_error('Home Assistant climate control is not configured.', 503)
+    if isinstance(exc, HomeAssistantAuthenticationError):
+        return climate_error('Home Assistant authentication failed.', 502)
+    if isinstance(exc, HomeAssistantConnectionError):
+        return climate_error('Home Assistant is currently unavailable.', 502)
+    if isinstance(exc, HomeAssistantNotFoundError):
+        return climate_error('The configured climate entity was not found.', 502)
+    if isinstance(exc, HomeAssistantResponseError):
+        return climate_error('Home Assistant rejected the climate request.', 502)
+    return climate_error('Climate control failed unexpectedly.', 500)
+
+
+def normalized_climate_states(client, units):
+    states = client.get_states()
+    states_by_entity = {
+        state.get('entity_id'): state
+        for state in states
+        if isinstance(state, dict) and isinstance(state.get('entity_id'), str)
+    }
+    return [
+        normalize_climate_state(unit, states_by_entity.get(unit['entity_id']))
+        for unit in units.values()
+    ]
+
+
+def perform_climate_command(key, command, value):
+    """Apply one policy-approved command, serialized per HA climate entity."""
+    try:
+        client, units = get_climate_backend()
+    except HomeAssistantError as exc:
+        return home_assistant_climate_error(exc)
+    except (OSError, json.JSONDecodeError) as exc:
+        print("Climate configuration error: {}".format(type(exc).__name__))
+        return climate_error('Home Assistant climate control is not configured.', 503)
+
+    unit = units.get(key)
+    if unit is None:
+        return climate_error('Unknown climate unit.', 404)
+
+    command_lock = get_climate_command_lock(unit['entity_id'])
+    if not command_lock.acquire(timeout=15):
+        return climate_error('Another command is already in progress for this AC.', 409)
+
+    try:
+        current = normalize_climate_state(unit, client.get_state(unit['entity_id']))
+        if not current['available']:
+            return climate_error('This AC is currently unavailable.', 409)
+        if command != 'power' and not current['is_on']:
+            return climate_error('Turn this AC on before changing its settings.', 409)
+
+        if command == 'power':
+            # The browser can request only power state.  Turning on always
+            # selects cooling, and turning off always selects off.
+            hvac_mode = 'cool' if value == 'on' else 'off'
+            client.call_service('set_hvac_mode', unit['entity_id'], hvac_mode=hvac_mode)
+        elif command == 'temperature':
+            client.call_service('set_temperature', unit['entity_id'], temperature=value)
+        elif command == 'fan':
+            client.call_service('set_fan_mode', unit['entity_id'], fan_mode=value)
+        else:
+            return climate_error('Unsupported climate command.', 400)
+
+        updated = normalize_climate_state(unit, client.get_state(unit['entity_id']))
+        return jsonify({'status': 'success', 'climate': updated}), 200
+    except HomeAssistantError as exc:
+        return home_assistant_climate_error(exc)
+    finally:
+        command_lock.release()
+
+
+def climate_json_payload():
+    payload = request.get_json(silent=True)
+    if not validate_climate_csrf(payload):
+        return None, climate_error('Invalid or missing CSRF token.', 403)
+    if not isinstance(payload, dict):
+        return None, climate_error('A JSON request body is required.', 400)
+    return payload, None
+
+
+@app.route('/climate')
+@login_required
+def climate():
+    try:
+        ha_config = load_json('ha_config.json', {})
+        units = load_climate_units(ha_config)
+    except (HomeAssistantConfigurationError, OSError, json.JSONDecodeError):
+        # Keep the page usable so its API error state can explain an HA/config
+        # outage.  Invalid overrides never expand the fixed allowlist.
+        units = DEFAULT_CLIMATE_UNITS
+
+    public_units = [
+        {'key': unit['key'], 'name': unit['name'], 'room': unit['room']}
+        for unit in units.values()
+    ]
+    return render_template(
+        'climate.html',
+        user=current_user,
+        climate_units=public_units,
+        climate_csrf_token=get_climate_csrf_token(),
+    )
+
+
+@app.route('/api/climate')
+@login_required
+def get_climate_states():
+    try:
+        client, units = get_climate_backend()
+        climates = normalized_climate_states(client, units)
+        return jsonify({
+            'status': 'success',
+            'csrf_token': get_climate_csrf_token(),
+            'climates': climates,
+        }), 200
+    except HomeAssistantError as exc:
+        return home_assistant_climate_error(exc)
+    except (OSError, json.JSONDecodeError) as exc:
+        print("Climate configuration error: {}".format(type(exc).__name__))
+        return climate_error('Home Assistant climate control is not configured.', 503)
+
+
+@app.route('/api/climate/<key>/power', methods=['POST'])
+@login_required
+def set_climate_power(key):
+    payload, error = climate_json_payload()
+    if error:
+        return error
+
+    power = payload.get('power')
+    if power not in ('on', 'off'):
+        return climate_error("Power must be either 'on' or 'off'.", 400)
+    return perform_climate_command(key, 'power', power)
+
+
+@app.route('/api/climate/<key>/temperature', methods=['POST'])
+@login_required
+def set_climate_temperature(key):
+    payload, error = climate_json_payload()
+    if error:
+        return error
+
+    temperature = payload.get('temperature')
+    if type(temperature) is not int or not (
+        CLIMATE_MIN_TEMPERATURE <= temperature <= CLIMATE_MAX_TEMPERATURE
+    ):
+        return climate_error(
+            'Temperature must be a whole number between {} and {}.'.format(
+                CLIMATE_MIN_TEMPERATURE, CLIMATE_MAX_TEMPERATURE
+            ),
+            400,
+        )
+    return perform_climate_command(key, 'temperature', temperature)
+
+
+@app.route('/api/climate/<key>/fan', methods=['POST'])
+@login_required
+def set_climate_fan(key):
+    payload, error = climate_json_payload()
+    if error:
+        return error
+
+    fan_mode = payload.get('fan_mode')
+    if fan_mode not in CLIMATE_FAN_MODES:
+        return climate_error(
+            'Fan mode must be auto or level1 through level5.',
+            400,
+        )
+    return perform_climate_command(key, 'fan', fan_mode)
 
 @app.route('/wake/<ip>/<mac>')
 def wake(ip, mac):
