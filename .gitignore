@@ -26,5 +26,9 @@ res/Postbox_ident.jpg
 static/img/Postbox_ident.jpg
 static/img/postbox_logo.png
 *.png
+!static/img/ftrack_transparent.png
 !static/img/grafana_transparent.png
+!static/img/pbv_transparent.png
+!static/img/postbox_logo.png
+!static/img/wiki_transparent.png
 *.exe

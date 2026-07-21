@@ -1,0 +1,46 @@
+# Portainer Community Edition / Web Editor stack.
+#
+# Build the application image on the Docker host before deploying:
+#   docker build --pull -t pbv-waker:climate-grafana-20260722 /home/terike/wakeonlan-webapp-app
+#
+# Add PBV_WAKER_SECRET_KEY and PBV_WAKER_DEFAULT_ADMIN_PASSWORD in Portainer's
+# stack environment-variable section. Do not paste either value into this file.
+
+services:
+  pbv-waker:
+    image: pbv-waker:climate-grafana-20260722
+    container_name: pbv-waker
+    restart: unless-stopped
+
+    # Wake-on-LAN requires broadcast access to the Docker host's LAN.
+    # The application therefore listens directly on host TCP port 5000.
+    network_mode: host
+
+    environment:
+      FLASK_ENV: production
+      PYTHONUNBUFFERED: "1"
+      PBV_WAKER_SECRET_KEY: ${PBV_WAKER_SECRET_KEY:?Set PBV_WAKER_SECRET_KEY in Portainer}
+      PBV_WAKER_DEFAULT_ADMIN_PASSWORD: ${PBV_WAKER_DEFAULT_ADMIN_PASSWORD:?Set the retained admin password in Portainer}
+
+    volumes:
+      # Mutable application state.
+      - /home/terike/wakeonlan-webapp-data/workstations.json:/app/workstations.json
+      - /home/terike/wakeonlan-webapp-data/users.json:/app/users.json
+      - /home/terike/wakeonlan-webapp-data/last_sync.json:/app/last_sync.json
+
+      # Private configuration is readable but not writable by the application.
+      - /home/terike/wakeonlan-webapp-data/ha_config.json:/app/ha_config.json:ro
+      - /home/terike/wakeonlan-webapp-data/ad_config.json:/app/ad_config.json:ro
+      - /home/terike/wakeonlan-webapp-data/deadline_config.json:/app/deadline_config.json:ro
+      - /home/terike/wakeonlan-webapp-data/plugs.json:/app/plugs.json:ro
+
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/login', timeout=5)
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 20s

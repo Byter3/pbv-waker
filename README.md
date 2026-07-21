@@ -89,6 +89,25 @@ host account that administers them (typically directory mode `700` and file mode
 Docker's short bind-mount syntax can otherwise create a directory for a missing
 source path.
 
+### Portainer Web Editor
+
+For Portainer Community Edition deployments managed through the Web Editor,
+use `compose.portainer.yaml`. Copy the application source to the Docker host and
+build a versioned local image before deploying the stack; Portainer then manages
+the container while the application data remains in the absolute host bind
+mounts.
+
+```bash
+docker build --pull \
+  -t pbv-waker:climate-grafana-20260722 \
+  /home/terike/wakeonlan-webapp-app
+```
+
+Paste `compose.portainer.yaml` into **Stacks -> Add stack -> Web editor** and add
+`PBV_WAKER_SECRET_KEY` plus `PBV_WAKER_DEFAULT_ADMIN_PASSWORD` under the stack's
+environment variables. The built-in username remains `admin`. Build the image
+on the same Docker environment/node that Portainer will deploy to.
+
 ## Climate control
 
 Climate commands travel from the browser to Flask and then from Flask to Home
