@@ -15,13 +15,14 @@ services:
     network_mode: host
     
     volumes:
-      # Persist data files outside container
-      - ./workstations.json:/app/workstations.json
-      - ./users.json:/app/users.json
-      - ./ha_config.json:/app/ha_config.json
-      - ./ad_config.json:/app/ad_config.json
-      - ./deadline_config.json:/app/deadline_config.json
-      - ./plugs.json:/app/plugs.json
+      # Keep runtime state and private configuration outside Portainer's Git clone.
+      - "${PBV_WAKER_DATA_DIR:?Set PBV_WAKER_DATA_DIR before deployment}/workstations.json:/app/workstations.json"
+      - "${PBV_WAKER_DATA_DIR:?Set PBV_WAKER_DATA_DIR before deployment}/users.json:/app/users.json"
+      - "${PBV_WAKER_DATA_DIR:?Set PBV_WAKER_DATA_DIR before deployment}/last_sync.json:/app/last_sync.json"
+      - "${PBV_WAKER_DATA_DIR:?Set PBV_WAKER_DATA_DIR before deployment}/ha_config.json:/app/ha_config.json:ro"
+      - "${PBV_WAKER_DATA_DIR:?Set PBV_WAKER_DATA_DIR before deployment}/ad_config.json:/app/ad_config.json:ro"
+      - "${PBV_WAKER_DATA_DIR:?Set PBV_WAKER_DATA_DIR before deployment}/deadline_config.json:/app/deadline_config.json:ro"
+      - "${PBV_WAKER_DATA_DIR:?Set PBV_WAKER_DATA_DIR before deployment}/plugs.json:/app/plugs.json:ro"
     
     environment:
       FLASK_ENV: production

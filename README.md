@@ -58,17 +58,36 @@ Copy-Item workstations.json.example workstations.json
 ```
 
 Fill in the local values and never commit the resulting runtime files. Docker
-Compose bind-mounts them into `/app`, so the files must also exist on the Docker
-host before `docker compose up --build` is run.
+Compose bind-mounts them into `/app` from `PBV_WAKER_DATA_DIR`, so the files must
+exist on the Docker host before the stack is deployed. Create `last_sync.json`
+with an initial value of `{}` in the same directory.
 
-Set the two required secrets in the shell or deployment secret manager before
-starting Compose; do not add them to `docker-compose.yml`:
+Set the data directory and two required secrets in the shell or deployment
+environment before starting Compose; do not add the secrets to
+`docker-compose.yml`:
 
 ```powershell
+$env:PBV_WAKER_DATA_DIR = (Get-Location).Path
 $env:PBV_WAKER_SECRET_KEY = '<long-random-session-key>'
 $env:PBV_WAKER_DEFAULT_ADMIN_PASSWORD = '<private-admin-password>'
 docker compose up --build -d
 ```
+
+For a Git-backed Portainer stack, set `PBV_WAKER_DATA_DIR` to an absolute path
+on the Docker host (for example `/srv/pbv-waker/data`). Add all three variables
+(`PBV_WAKER_DATA_DIR`, `PBV_WAKER_SECRET_KEY`, and
+`PBV_WAKER_DEFAULT_ADMIN_PASSWORD`) in the stack environment before deploying.
+Portainer then obtains application code from Git while the private configuration
+and mutable state remain on the host across rebuilds.
+
+When migrating an existing installation, copy the current production JSON files
+into that data directory rather than starting from the examples; this preserves
+users, workstation assignments, and credentials. Back them up first, initialize
+`last_sync.json` to `{}`, and restrict the directory and JSON files to the Docker
+host account that administers them (typically directory mode `700` and file mode
+`600`). Before deploying, verify that all seven source paths are regular files;
+Docker's short bind-mount syntax can otherwise create a directory for a missing
+source path.
 
 ## Climate control
 
