@@ -83,13 +83,17 @@ and mutable state remain on the host across rebuilds.
 When migrating an existing installation, copy the current production JSON files
 into that data directory rather than starting from the examples; this preserves
 users, workstation assignments, and credentials. Back them up first, initialize
-`last_sync.json` to `{}`, and restrict the directory and JSON files to the Docker
-host account that administers them (typically directory mode `700` and file mode
-`600`). Before deploying, verify that all seven source paths are regular files;
-Docker's short bind-mount syntax can otherwise create a directory for a missing
-source path.
+`last_sync.json` to `{}` only when it is absent, and restrict the directory and
+JSON files to the Docker host account that administers them (typically
+directory mode `700` and file mode `600`). Before deploying, verify that all
+seven source paths are regular files; Docker's short bind-mount syntax can
+otherwise create a directory for a missing source path.
 
 ### Portainer Web Editor
+
+For the complete production migration, update, verification, troubleshooting,
+and rollback procedure, use the
+[PBV Waker Portainer Deployment Runbook](PORTAINER-DEPLOYMENT.md).
 
 For Portainer Community Edition deployments managed through the Web Editor,
 use `compose.portainer.yaml`. Copy the application source to
@@ -106,14 +110,21 @@ and can take longer while dependencies install. An exited (0)
 
 The application container mounts only `app.py`, `ad_integration.py`,
 `home_assistant.py`, `templates/`, and `static/` from the copied source. Private
-runtime JSON remains exclusively in `/home/terike/wakeonlan-webapp-data` and is
-mounted separately.
+runtime JSON used by the active Portainer stack remains exclusively in
+`/home/terike/wakeonlan-webapp-data` and is mounted separately. A retained
+legacy rollback directory may still hold protected pre-cutover copies; keep its
+permissions restrictive and retire it only after explicit operator approval.
+
+The login background `static/img/Postbox_ident.jpg` is a privately provisioned,
+Git-ignored brand asset. A clean clone does not contain it; follow the runbook's
+asset-integrity check before copying source to the server.
 
 For source-only updates, copy the new source atomically, bump the
-`com.postboxvisual.pbv-waker.release` label in the stack, and update the stack so
-the app container is recreated. When `requirements.portainer.txt` changes, also
-use a new versioned `pbv-waker-python-*` volume name and dependency label. This
-builds the new environment alongside the rollback copy instead of clearing an
+`com.postboxvisual.pbv-waker.release` label in the repository Compose file, then
+paste that committed file into Portainer and update the stack so the app
+container is recreated. When `requirements.portainer.txt` changes, also use a
+new versioned `pbv-waker-python-*` volume name and dependency label. This builds
+the new environment alongside the rollback copy instead of clearing an
 environment that the running release might still use.
 
 Paste `compose.portainer.yaml` into **Stacks -> Add stack -> Web editor** and add
